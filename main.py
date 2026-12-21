@@ -117,13 +117,10 @@ for y in range(CH):
     # vertical gradient sky
     base = tuple(int(SKY2[i]+(SKY[i]-SKY2[i])*t) for i in range(3))
     span(y, 0, CW-1, base)
-# grey wash on the right half (the cloud's shadow side)
-for y in range(0, int(880*S)):
-    for x0, alpha in ((560, 0.18), (700, 0.30), (840, 0.42)):
-        pass
-# (drawn as translucent-looking solid bands, cheap and flat)
-rect(700, 0, 1024, 880, C("#7fb6cf"))
-rect(840, 0, 1024, 880, C("#6ea3bf"))
+# gloom only under the cloud: a soft-edged shadow column over the laundry,
+# so the left stays sunny and the rain clearly targets the clothes
+for i, (x0, col) in enumerate(((585, "#a8dcef"), (640, "#93c9de"), (720, "#82bcd4"))):
+    rect(x0, 0, 1024, 880, C(col))
 
 # sun, top-left, still shining
 for a in range(0, 360, 30):
@@ -190,10 +187,14 @@ shirt = [(sx-78, sy+4), (sx-138, sy+58), (sx-104, sy+122), (sx-72, sy+98),
          (sx+138, sy+58), (sx+78, sy+4), (sx+34, sy+26), (sx-34, sy+26)]
 poly(shirt, WHITE); outline_poly(shirt, 9)
 arc(sx, sy+6, 36, math.radians(15), math.radians(165), 8, INK)
-# wet spots: the first drops have already landed on it
-for wx, wy, wr in ((-42, 80, 17), (28, 62, 13), (52, 128, 19), (-18, 150, 22),
-                   (8, 205, 16), (-55, 200, 12), (58, 215, 11), (-70, 120, 10)):
-    ellipse(sx+wx, sy+wy, wr, wr*0.8, WET)
+# wet spots: irregular dark damp patches with drip trails running down,
+# so they read as soaked cloth, not polka dots
+for wx, wy, wr in ((-42, 80, 19), (30, 64, 14), (52, 130, 21), (-16, 152, 24),
+                   (10, 208, 17), (-56, 202, 13), (58, 216, 12)):
+    ellipse(sx+wx, sy+wy, wr, wr*0.72, C("#7fa3bd"))
+    ellipse(sx+wx-wr*0.45, sy+wy+wr*0.3, wr*0.55, wr*0.42, C("#7fa3bd"))
+    ellipse(sx+wx+wr*0.4, sy+wy-wr*0.25, wr*0.5, wr*0.4, C("#8fb2c9"))
+    line(sx+wx, sy+wy+wr*0.5, sx+wx-2, sy+wy+wr*0.5+16, 6, C("#a9c6da"))
 pin(sx-58, RED); pin(sx+58, RED)
 
 # blue trousers (right of shirt)
@@ -219,7 +220,8 @@ for cx, cy, r in ((430, 215, 92), (545, 165, 118), (675, 150, 128),
 rect(360, 205, 960, 292, CLOUD)
 for cx, cy, r in ((545, 150, 80), (675, 132, 88), (800, 160, 72)):
     circle(cx, cy, r, CLOUD2)
-rect(370, 262, 950, 292, CLOUD3)          # heavy dark belly
+for cx, cy, r in ((470, 250, 78), (610, 262, 88), (750, 262, 88), (865, 248, 72)):
+    ellipse(cx, cy, r, r*0.5, C("#3d5069"))  # softly darker rounded belly
 # smug face looking down at the laundry
 ellipse(625, 205, 17, 22, WHITE); ellipse(715, 205, 17, 22, WHITE)
 circle(625, 214, 8, INK); circle(715, 214, 8, INK)          # pupils down
@@ -230,14 +232,17 @@ arc(670, 232, 42, math.radians(15), math.radians(150), 9, INK)  # grin
 ellipse(455, 308, 11, 17, RAIN)
 
 # ---------- first fat raindrops: ONLY under the cloud, only on laundry ----------
-drops = [(400, 330), (470, 318), (540, 345), (610, 322), (680, 348),
-         (750, 325), (820, 350), (885, 330), (435, 395), (575, 405),
-         (715, 400), (850, 410), (505, 455), (645, 460), (790, 455)]
-for dx_, dy_ in drops:
-    line(dx_-14, dy_-52, dx_-4, dy_-16, 9, RAIN2)            # streak
-    poly([(dx_, dy_-26), (dx_+15, dy_+8), (dx_+8, dy_+22),
-          (dx_-8, dy_+22), (dx_-15, dy_+8)], RAIN)           # fat drop
-    circle(dx_-5, dy_+6, 4, WHITE)
+# varied heights/sizes so they fall, not hang in a row; lowest drops are
+# already hitting the shirt, trousers and towel
+drops = [(398, 352, 1.0), (462, 322, 0.8), (528, 378, 1.15), (598, 330, 0.85),
+         (664, 392, 1.1), (732, 338, 0.9), (798, 384, 1.05), (878, 346, 0.85),
+         (432, 448, 1.2), (566, 470, 1.0), (702, 462, 1.15), (842, 478, 1.0),
+         (498, 528, 0.95), (636, 545, 1.05), (776, 532, 0.9), (905, 452, 0.8)]
+for dx_, dy_, sc in drops:
+    line(dx_-16*sc, dy_-58*sc, dx_-5*sc, dy_-18*sc, 9, RAIN2)  # streak
+    poly([(dx_, dy_-28*sc), (dx_+16*sc, dy_+9*sc), (dx_+9*sc, dy_+24*sc),
+          (dx_-9*sc, dy_+24*sc), (dx_-16*sc, dy_+9*sc)], RAIN)  # fat drop
+    circle(dx_-5*sc, dy_+7*sc, 4*sc, WHITE)
 # splashes where drops hit the shirt / ground
 for sx_, sy_ in ((455, 470), (665, 640), (828, 585)):
     arc(sx_, sy_, 20, math.radians(200), math.radians(340), 6, RAIN)
@@ -246,7 +251,7 @@ for sx_, sy_ in ((470, 930), (700, 945), (845, 925)):
     ellipse(sx_, sy_, 44, 11, RAIN2)
 
 # ---------- owner: below, empty basket, arms up in betrayal ----------
-ox, oy = 330, 700            # head centre
+ox, oy = 330, 660            # head centre (raised so shoes stay in frame)
 # body (pink top, teal skirt) leaning back, looking up
 body = [(ox-58, oy+78), (ox+58, oy+78), (ox+86, oy+238), (ox-86, oy+238)]
 poly(body, SHIRT); outline_poly(body, 8)
@@ -259,9 +264,9 @@ ellipse(ox-52, oy+330, 34, 15, RED); ellipse(ox+62, oy+330, 34, 15, RED)
 # arms thrown up at the sky
 line(ox-52, oy+105, ox-150, oy-38, 34, SKIN)
 line(ox+52, oy+105, ox+158, oy-52, 34, SKIN)
+for fx, fy in ((-178, -84), (-154, -94), (-128, -82), (138, -98), (164, -108), (190, -92)):
+    line(ox+fx*0.88, oy+fy*0.8, ox+fx, oy+fy, 13, SKIN)
 circle(ox-156, oy-48, 26, SKIN); circle(ox+164, oy-62, 26, SKIN)
-for fx, fy in ((-182, -78), (-156, -88), (-128, -76), (138, -92), (166, -100), (192, -86)):
-    line(ox+fx*0.82, oy+fy*0.72, ox+fx, oy+fy, 11, SKIN)
 # sleeves
 circle(ox-62, oy+92, 34, SHIRT); circle(ox+62, oy+92, 34, SHIRT)
 # head, face tilted up
